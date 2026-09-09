@@ -1,98 +1,103 @@
-#🎮 Indonesian Game Industry Database
+# 🎮 Indonesian Game Industry Database
 
-A modern, web-based master directory for the Indonesian video game industry. This Single-Page Application (SPA) serves as a comprehensive database for video game products, development studios, and industry events, all managed through a highly accessible Google Sheets backend.
+![HTML5](https://img.shields.io/badge/html5-%23E34F26.svg?style=for-the-badge&logo=html5&logoColor=white)
+![TailwindCSS](https://img.shields.io/badge/tailwindcss-%2338B2AC.svg?style=for-the-badge&logo=tailwind-css&logoColor=white)
+![JavaScript](https://img.shields.io/badge/javascript-%23323330.svg?style=for-the-badge&logo=javascript&logoColor=%23F7DF1E)
+![Google Sheets API](https://img.shields.io/badge/Google%20Sheets-34A853?style=for-the-badge&logo=google-sheets&logoColor=white)
+![Gemini AI](https://img.shields.io/badge/Gemini%20AI-8E75B2?style=for-the-badge&logo=google-gemini&logoColor=white)
 
-It features a built-in AI Assistant powered by Google's Gemini API, capable of answering natural language queries based strictly on the live database context.
+Sebuah aplikasi web interaktif yang berfungsi sebagai pusat direktori dan *database* untuk ekosistem industri *game* di Indonesia. Proyek ini menampilkan daftar produk *game*, profil studio komprehensif, dan jadwal acara (*events*), lengkap dengan integrasi asisten AI cerdas bertenaga Google Gemini untuk pencarian data yang dinamis.
 
-✨ Key Features
+---
 
--⚡ Live Data Sync: Fetches real-time data from a private Google Spreadsheet via a Google Apps Script middleman API.
+## 📑 Daftar Isi
+- [✨ Fitur Utama](#-fitur-utama)
+- [🚀 Teknologi yang Digunakan](#-teknologi-yang-digunakan)
+- [📂 Struktur Direktori](#-struktur-direktori)
+- [🛠️ Cara Instalasi & Penggunaan](#️-cara-instalasi--penggunaan)
+- [🤖 Konfigurasi AI Insight](#-konfigurasi-ai-insight)
+- [🗺️ Roadmap Pengembangan](#️-roadmap-pengembangan)
 
--🗂️ Triple-Tab Interface: Seamlessly switch between Game Products, Game Studios, and auto-generated Events without page reloads.
+---
 
--🔗 Smart Cross-Linking: Clicking a studio in the Games tab instantly filters the Studios tab, and viewing a studio's portfolio instantly filters the Games tab.
+## ✨ Fitur Utama
 
--🤖 AI Insight Assistant: An integrated chat modal using gemini-3-flash-preview. The entire database is compressed and injected into the AI's system prompt, allowing accurate, hallucination-free answers about the data.
+- **Navigasi Multitab Mulus**: Perpindahan instan antara kategori *Game Products*, *Game Studios*, dan *Events*.
+- **Pencarian & Filter Lanjut**: Kemampuan menyaring data secara spesifik berdasarkan judul, platform, studio, kategori, dan kota.
+- **Auto-Ekstraksi Events**: Sistem secara cerdas membaca data studio dan mengekstraknya menjadi daftar acara gabungan di tab *Events*.
+- **Cross-Relational Linking**: Mengklik nama studio pada tab *Games* akan langsung membawa pengguna ke profil lengkap studio tersebut.
+- **AI Insight Assistant**: *Chatbot* terintegrasi yang "membaca" seluruh data di halaman dan menjawab pertanyaan analitis pengguna secara ringkas dan *real-time*.
+- **Glassmorphism UI**: Antarmuka modern, responsif, dan estetis menggunakan *utility classes* dari Tailwind CSS.
 
--🔍 Client-Side Processing: Lightning-fast search, multi-parameter filtering, dynamic sorting, and pagination (50 items/page) handled entirely in the browser's memory.
+---
 
--🎨 Glassmorphism UI: A beautiful, responsive, and modern interface built entirely with Tailwind CSS, featuring animated background blobs and custom scrollbars.
+## 🚀 Teknologi yang Digunakan
 
-🛠️ Tech Stack
+- **Frontend:** HTML5, Vanilla JavaScript, Tailwind CSS (via CDN)
+- **Backend / Database:** Google Sheets (sebagai *database*), Google Apps Script (untuk API *endpoint*)
+- **AI Engine:** Google Gemini API (`gemini-3-flash-preview` / `gemini-1.5-flash`)
 
--Frontend: HTML5, Vanilla JavaScript (ES6+), Tailwind CSS (via CDN)
+---
 
--Backend / Database: Google Sheets, Google Apps Script (REST API)
+## 📂 Struktur Direktori
 
--AI Integration: Google Gemini API (gemini-3-flash-preview)
+Proyek ini dibangun dengan pendekatan modular yang ringan agar mudah dikembangkan tanpa *build tools* yang rumit:
 
-📂 Project Structure
+```text
+├── index.html       # Struktur DOM utama, UI layout, dan styling CSS bawaan
+├── script.js        # Logika aplikasi (State, Fetching, Sorting, Filtering, AI)
+└── code.gs          # Skrip Google Apps Script untuk backend data
+```
 
-The project uses a lightweight, modular structure for easy deployment on platforms like GitHub Pages, Vercel, or Netlify.
+## 🛠️ Cara Instalasi & Penggunaan
 
-├── index.html       # Main HTML layout, UI components, and Tailwind styling
-├── script.js        # Core logic, API fetching, sorting, filtering, and AI chat handlers
-├── code.gs          # (Reference) Google Apps Script to be deployed on your Google Drive
-└── README.md        # Project documentation
+Proyek ini menggunakan Vanilla JavaScript murni. Anda tidak perlu menginstal npm atau *package manager* lainnya.
 
+### 1. Menyiapkan Database Backend
+1. Buat *spreadsheet* baru di Google Sheets.
+2. Buka **Extensions > Apps Script**.
+3. Salin seluruh isi file `code.gs` ke dalam editor Apps Script.
+4. Klik **Deploy > New Deployment**, pilih tipe **Web App**, atur akses ke **"Anyone"**.
+5. Salin URL Web App yang dihasilkan.
 
-🚀 Setup & Installation
+### 2. Konfigurasi Frontend Lokal
+1. *Clone* repositori ini ke komputer Anda:
+```bash
+git clone [https://github.com/username-anda/indonesian-game-database.git](https://github.com/username-anda/indonesian-game-database.git)
+cd indonesian-game-database
+```
+2. Buka file `script.js` di *code editor* (seperti VS Code).
+3. Ganti nilai variabel `SCRIPT_URL` dengan Web App URL yang Anda dapatkan pada Langkah 1:
+```javascript
+// Buka script.js, edit baris 1:
+const SCRIPT_URL = '[https://script.google.com/macros/s/KODE_UNIK_ANDA_DI_SINI/exec](https://script.google.com/macros/s/KODE_UNIK_ANDA_DI_SINI/exec)';
+```
 
-To run this project locally or deploy it yourself, follow these steps:
+### 3. Menjalankan Aplikasi
+Anda dapat langsung membuka file `index.html` di *browser*, atau untuk pengalaman terbaik, gunakan ekstensi **Live Server** di VS Code.
 
-1. Database Setup (Google Sheets)
+---
 
-Create a new Google Spreadsheet with two main sheets: Games and Studios.
+## 🤖 Konfigurasi AI Insight
 
-Ensure the first row of each sheet contains your exact headers (e.g., No, Game Title, Game Studio, Province, Events, etc.).
+Untuk mengaktifkan fitur asisten AI Gemini, Anda memerlukan API Key yang valid.
 
-2. Backend API Setup (Google Apps Script)
+1. Kunjungi [Google AI Studio](https://aistudio.google.com/app/apikey) dan buat API Key baru secara gratis.
+2. Masukkan kunci tersebut ke dalam file `script.js`:
+```javascript
+// Temukan fungsi fetchGeminiAPI di script.js
+const apiKey = "AIzaSy_MASUKKAN_KUNCI_ANDA_DI_SINI"; 
+```
 
-In your Google Sheet, go to Extensions > Apps Script.
+> **⚠️ Peringatan Keamanan:** Menyimpan API Key di *frontend* (JS) hanya disarankan untuk tahap *development* atau penggunaan personal. Untuk versi *production*, sangat disarankan menggunakan *backend proxy* untuk menyembunyikan API Key.
 
-Copy and paste the contents of code.gs into the editor.
+---
 
-Click Deploy > New deployment.
+## 🗺️ Roadmap Pengembangan
 
-Set "Select type" to Web app.
-
-Set "Execute as" to Me.
-
-Set "Who has access" to Anyone.
-
-Deploy and copy the provided Web App URL.
-
-3. Frontend Configuration
-
-Clone this repository:
-
-git clone https://github.com/yourusername/indonesian-game-database.git
-
-
-Open script.js and locate the SCRIPT_URL variable at the top. Replace it with your Web App URL:
-
-const SCRIPT_URL = 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL';
-
-
-Locate the apiKey variable inside the fetchGeminiAPI function in script.js. Replace it with your Google AI Studio API key:
-
-const apiKey = "YOUR_GEMINI_API_KEY";
-
-
-4. Run the Application
-
-Simply open index.html in any modern web browser, or use a local development server (like VS Code's Live Server extension). No Node.js or complex build steps required!
-
-🔮 Future Roadmap
-
-URL Deep Linking: Implement window.history.pushState to allow sharing direct links to specific searches or studio profiles.
-
-Data Caching: Implement sessionStorage to reduce API calls on page refreshes.
-
-Dark Mode: Add a system-wide dark theme toggle.
-
-Image Support: Render game covers and studio logos directly from spreadsheet URLs.
-
-📄 License
-
-This project is open-source and available under the MIT License.
+- [x] Menerapkan UI Glassmorphism dengan Tailwind CSS
+- [x] Integrasi dan optimasi batas Token Gemini AI
+- [x] Pemisahan struktur file (Modularisasi HTML & JS)
+- [x] Integrasi kolom "Province" pada data Studio
+- [ ] Menambahkan Dark Mode (Theme Switcher)
+- [ ] Membangun Backend Server ringan (misal: Node.js/Express atau Cloudflare Workers) untuk mengamankan API Key Gemini.
