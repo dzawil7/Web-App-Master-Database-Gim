@@ -136,8 +136,10 @@
 
         window.jumpToGames = function(studioName) {
             switchTab('games');
+            // Set nilai pencarian ke input studio
             const inputEl = document.querySelector('#filterFormGames input[name="Game Studio"]');
             if (inputEl) inputEl.value = studioName;
+            
             applyLocalFilterGames();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         };
@@ -152,10 +154,16 @@
                 const rTitle = String(row['Game Title'] || '').toLowerCase();
                 const rPlatform = String(row['Platform'] || '').toLowerCase();
                 const rStudio = String(row['Game Studio'] || '').toLowerCase();
+                const rPublisher = String(row['Publisher'] || '').toLowerCase();
 
-                return (!sTitle || rTitle.includes(sTitle)) &&
-                       (!sPlatform || rPlatform.includes(sPlatform)) &&
-                       (!sStudio || rStudio.includes(sStudio));
+                // Cek judul & platform
+                const matchTitle = !sTitle || rTitle.includes(sTitle);
+                const matchPlatform = !sPlatform || rPlatform.includes(sPlatform);
+                
+                // Pencarian Studio sekarang mencakup kolom 'Game Studio' ATAU 'Publisher'
+                const matchStudioOrPublisher = !sStudio || rStudio.includes(sStudio) || rPublisher.includes(sStudio);
+
+                return matchTitle && matchPlatform && matchStudioOrPublisher;
             });
             
             sortDataArray('games', filteredGames);
@@ -187,10 +195,16 @@
             const endIndex = Math.min(startIndex + ITEMS_PER_PAGE, filteredGames.length);
             const paginatedData = filteredGames.slice(startIndex, endIndex);
 
+            // Dapatkan daftar seluruh nama studio (dibuat lowercase untuk pencocokan yang aman)
+            const existingStudioNames = rawDataStudios
+                .map(s => String(s['Game Studio'] || '').trim())
+                .filter(s => s && s !== '-');
+
             paginatedData.forEach(row => {
                 const tr = document.createElement('tr');
                 tr.className = "hover:bg-indigo-50/50 transition-colors duration-200 group";
                 
+                // 1. Logika Tautan Game Studio
                 const rawStudio = row['Game Studio'] || '-';
                 let studioHtml = rawStudio;
                 if (rawStudio !== '-') {
@@ -201,6 +215,26 @@
                                 </button>`;
                 }
 
+                // 2. LOGIKA BARU: Tautan Publisher ke Studio Data
+                const rawPublisher = String(row['Publisher'] || '-').trim();
+                let publisherHtml = escapeHtml(rawPublisher);
+
+                if (rawPublisher !== '-') {
+                    // Cek apakah nama Publisher terdaftar di dalam database Studio
+                    const matchedStudio = existingStudioNames.find(
+                        sName => sName.toLowerCase() === rawPublisher.toLowerCase()
+                    );
+
+                    if (matchedStudio) {
+                        const safePublisherParam = matchedStudio.replace(/'/g, "\\'");
+                        publisherHtml = `<button onclick="jumpToStudio('${safePublisherParam}')" class="text-purple-600 hover:text-purple-800 font-bold hover:underline text-left inline-flex items-center gap-1 px-2 py-1 -ml-2 rounded hover:bg-purple-100/50 transition-colors" title="Lihat profil studio ${escapeHtml(matchedStudio)}">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h8a2 2 0 012 2v12a1 1 0 110 2h-3a1 1 0 01-1-1v-2a1 1 0 00-1-1H9a1 1 0 00-1 1v2a1 1 0 01-1 1H4a1 1 0 110-2V4zm3 1a1 1 0 000 2h1a1 1 0 100-2H7zm0 4a1 1 0 000 2h1a1 1 0 100-2H7zm0 4a1 1 0 000 2h1a1 1 0 100-2H7zm5-8a1 1 0 000 2h1a1 1 0 100-2h-1zm0 4a1 1 0 000 2h1a1 1 0 100-2h-1z" clip-rule="evenodd" /></svg>
+                                            ${escapeHtml(rawPublisher)}
+                                        </button>`;
+                    }
+                }
+
+                // 3. Logika Judul & Link Game
                 let titleHtml = escapeHtml(row['Game Title'] || '-');
                 const gameLink = row['Link'] ? String(row['Link']).trim() : '';
                 if (gameLink && gameLink !== '-') {
@@ -209,12 +243,14 @@
                     titleHtml = `<span class="font-extrabold text-slate-900 text-base">${titleHtml}</span>`;
                 }
 
+                // 4. Badge Platform
                 let platformHtml = escapeHtml(row['Platform'] || '-');
                 if(platformHtml.includes('PC')) platformHtml = `<span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-xs font-bold border border-blue-200 shadow-sm">PC</span>`;
                 else if(platformHtml.includes('Nintendo')) platformHtml = `<span class="px-3 py-1 bg-rose-100 text-rose-700 rounded-lg text-xs font-bold border border-rose-200 shadow-sm">Nintendo</span>`;
                 else if(platformHtml.includes('Android')) platformHtml = `<span class="px-3 py-1 bg-emerald-100 text-emerald-800 rounded-lg text-xs font-bold border border-emerald-200 shadow-sm">Android</span>`;
                 else if(platformHtml.includes('Playstation')) platformHtml = `<span class="px-3 py-1 bg-indigo-100 text-indigo-700 rounded-lg text-xs font-bold border border-indigo-200 shadow-sm">Playstation</span>`;
                 else if(platformHtml.includes('Xbox')) platformHtml = `<span class="px-3 py-1 bg-green-100 text-green-800 rounded-lg text-xs font-bold border border-green-200 shadow-sm">Xbox</span>`;
+                else if(platformHtml.includes('Boardgame')) platformHtml = `<span class="px-3 py-1 bg-[#F5E6D3] text-[#5C4033] rounded-lg text-xs font-bold border border-[#DEB887] shadow-sm">Boardgame</span>`;
                 else if(platformHtml !== '-') platformHtml = `<span class="px-3 py-1 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold border border-slate-200 shadow-sm">${platformHtml}</span>`;
 
                 tr.innerHTML = `
@@ -222,7 +258,7 @@
                     <td class="p-5 px-6">${titleHtml}</td>
                     <td class="p-5 px-6">${platformHtml}</td>
                     <td class="p-5 px-6">${studioHtml}</td>
-                    <td class="p-5 px-6 text-slate-500 font-medium">${escapeHtml(row['Publisher'] || '-')}</td>
+                    <td class="p-5 px-6 text-slate-500 font-medium">${publisherHtml}</td>
                     <td class="p-5 px-6 text-slate-500 font-medium tabular-nums whitespace-nowrap">${formatDate(row['Release Date'])}</td>
                 `;
                 tableBodyGames.appendChild(tr);
@@ -251,19 +287,20 @@
             const formData = new FormData(filterFormStudios);
             const sName = (formData.get('Game Studio') || '').toLowerCase().trim();
             const sCity = (formData.get('City') || '').toLowerCase().trim();
-            const sProvince = (formData.get('Province') || '').toLowerCase().trim(); // New filter
             const sCategory = (formData.get('Category') || '').toLowerCase().trim();
 
             filteredStudios = rawDataStudios.filter(row => {
                 const rName = String(row['Game Studio'] || '').toLowerCase();
                 const rCity = String(row['City'] || '').toLowerCase();
-                const rProvince = String(row['Province'] || '').toLowerCase(); // New data property
                 const rCategory = String(row['Category'] || '').toLowerCase();
 
-                return (!sName || rName.includes(sName)) &&
-                       (!sCity || rCity.includes(sCity)) &&
-                       (!sProvince || rProvince.includes(sProvince)) && // Include in logic
-                       (!sCategory || rCategory.includes(sCategory));
+                const matchName = !sName || rName.includes(sName);
+                const matchCity = !sCity || rCity.includes(sCity);
+                
+                // Pencocokan kategori
+                const matchCategory = !sCategory || rCategory.includes(sCategory);
+
+                return matchName && matchCity && matchCategory;
             });
             
             sortDataArray('studios', filteredStudios);
@@ -560,6 +597,53 @@
             const config = sortConfig[tableType];
             if (!config.column) return;
 
+            // Helper untuk mengubah berbagai format tanggal Excel/Tahun menjadi Timestamp yang dapat diurutkan
+            const parseFlexibleDate = (str) => {
+                if (!str || str === '-' || str === 'TBA' || str === 'tba') return 0;
+                
+                const cleanStr = String(str).trim();
+
+                // 1. Jika datanya HANYA 4 digit angka tahun (contoh: "2020")
+                if (/^\d{4}$/.test(cleanStr)) {
+                    const year = parseInt(cleanStr, 10);
+                    return new Date(year, 0, 1).getTime(); // Dianggap 1 Jan [Tahun]
+                }
+
+                // Mapping nama bulan singkatan (Indonesia/Inggris) ke index (0 - 11)
+                const monthMap = {
+                    jan: 0, feb: 1, mar: 2, apr: 3, mei: 4, may: 4, jun: 5,
+                    jul: 6, agu: 7, aug: 7, sep: 8, okt: 9, oct: 9, nov: 10, des: 11, dec: 11
+                };
+
+                // 2. Jika datanya berformat Day-Month-Year (contoh: "01-jun-20" atau "15-Jun-2020")
+                const dmyMatch = cleanStr.match(/^(\d{1,2})[-/ ]([a-zA-Z]{3,})[-/ ](\d{2,4})$/);
+                if (dmyMatch) {
+                    const day = parseInt(dmyMatch[1], 10);
+                    const monthStr = dmyMatch[2].toLowerCase();
+                    let year = parseInt(dmyMatch[3], 10);
+
+                    // Jika tahun 2 digit (misal: "20"), ubah jadi 4 digit (misal: 2020)
+                    if (year < 100) year += 2000;
+
+                    const month = monthMap[monthStr] !== undefined ? monthMap[monthStr] : 0;
+                    return new Date(year, month, day).getTime();
+                }
+
+                // 3. Fallback jika format tanggal biasa atau JavaScript Date bawaan
+                const parsedNative = new Date(cleanStr).getTime();
+                if (!isNaN(parsedNative)) return parsedNative;
+
+                // 4. Jika gagal, coba ekstrak 2-4 digit angka terakhir sebagai tahun
+                const yearEndMatch = cleanStr.match(/\d{2,4}$/);
+                if (yearEndMatch) {
+                    let year = parseInt(yearEndMatch[0], 10);
+                    if (year < 100) year += 2000;
+                    return new Date(year, 0, 1).getTime();
+                }
+
+                return 0; // Jika tidak bisa dibaca sama sekali
+            };
+
             dataArray.sort((a, b) => {
                 let valA = a[config.column];
                 let valB = b[config.column];
@@ -568,10 +652,8 @@
                 valB = valB === undefined || valB === null ? '' : valB;
 
                 if (config.column === 'Release Date') {
-                    const dateA = new Date(valA).getTime();
-                    const dateB = new Date(valB).getTime();
-                    valA = isNaN(dateA) ? 0 : dateA;
-                    valB = isNaN(dateB) ? 0 : dateB;
+                    valA = parseFlexibleDate(valA);
+                    valB = parseFlexibleDate(valB);
                 } else if (config.column === 'No' || config.column === 'Studio Count') {
                     valA = parseInt(valA) || 0;
                     valB = parseInt(valB) || 0;

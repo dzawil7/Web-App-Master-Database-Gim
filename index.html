@@ -141,6 +141,7 @@
                                 <option value="Android">Android</option>
                                 <option value="Playstation">Playstation</option>
                                 <option value="Xbox">Xbox</option>
+                                <option value="Boardgame">Boardgame</option>
                             </select>
                         </div>
                         <div>
@@ -220,7 +221,12 @@
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Category</label>
-                            <input type="text" name="Category" placeholder="Search Category..." class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-400 focus:border-purple-400 transition-all shadow-sm">
+                            <select name="Category" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-400 focus:border-purple-400 transition-all shadow-sm">
+                                <option value="">All Categories</option>
+                                <option value="Digital">Digital</option>
+                                <option value="Boardgame">Boardgame</option>
+                                <option value="Digital dan Boardgame">Digital dan Boardgame</option>
+                            </select>
                         </div>
                         <div class="flex items-end space-x-3">
                             <button type="submit" class="w-full bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-bold py-2.5 px-4 rounded-xl transition-all shadow-md shadow-purple-200 hover:shadow-lg hover:-translate-y-0.5">Search</button>
