@@ -1,5 +1,5 @@
 
-        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz9QnaUesi7PH-oQGPMyWlIEn065YKS8qoqST0FJoM8fHGkoogp9ZjuiHmYyGRT4LB89Q/exec'; 
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzuBAYEo0Y-fow26Y5e2du-uJDqTbTXKdBX6cJrsMfQqwyM4jq_gOWCPt-FCzV814FTuQ/exec'; 
 
         let rawDataGames = [];
         let rawDataStudios = [];
@@ -61,22 +61,27 @@
         const aiLoadingIndicator = document.getElementById('aiLoadingIndicator');
         const aiSubmitBtn = document.getElementById('aiSubmitBtn');
         let chatHistoryData = [];
+        let isBackgroundLoading = false;
 
-        async function fetchInitialData() {
-            if (SCRIPT_URL === 'YOUR_WEB_APP_URL_HERE') {
+       async function fetchInitialData() {
+            if (!SCRIPT_URL || SCRIPT_URL === 'YOUR_WEB_APP_URL_HERE') {
                 showError("Please update the SCRIPT_URL variable.");
                 return;
             }
 
             try {
-                const response = await fetch(SCRIPT_URL);
+                // Panggil 100 data pertama
+                const firstBatchUrl = `${SCRIPT_URL}?offset=0&limit=100`;
+                const response = await fetch(firstBatchUrl);
+                
                 if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
                 
                 const data = await response.json();
                 if (data.error) throw new Error(data.error);
 
-                rawDataGames = data.games || [];
-                rawDataStudios = data.studios || [];
+                // Masukkan data ke array utama
+                rawDataGames = Array.isArray(data.games) ? data.games : [];
+                rawDataStudios = Array.isArray(data.studios) ? data.studios : [];
                 
                 extractEventsFromStudios();
 
@@ -84,19 +89,63 @@
                 filteredStudios = [...rawDataStudios];
                 filteredEvents = [...rawDataEvents];
 
-                setTimeout(() => {
+                // Sembunyikan loader
+                if (globalLoading) {
                     globalLoading.classList.add('opacity-0');
                     setTimeout(() => globalLoading.classList.add('hidden'), 300);
-                }, 500);
+                }
                 
+                // Render tabel
                 renderTableGames();
                 renderTableStudios();
                 renderTableEvents();
-                switchTab('games'); 
+
+                // Jika ada data tersisa, ambil sisanya di background
+                if (data.hasMore) {
+                    fetchRemainingDataInBackground(100, 200);
+                }
                 
             } catch (error) {
                 console.error("Error fetching data:", error);
                 showError("Connection Error: " + error.message);
+            }
+        }
+
+        async function fetchRemainingDataInBackground(offset, limit) {
+            isBackgroundLoading = true;
+            
+            try {
+                const nextUrl = `${SCRIPT_URL}?offset=${offset}&limit=${limit}`;
+                const response = await fetch(nextUrl);
+                if (!response.ok) return;
+
+                const data = await response.json();
+                if (!data || data.error) return;
+
+                // Gabungkan data baru yang didapat di background ke data lama
+                if (data.games && data.games.length > 0) {
+                    rawDataGames = [...rawDataGames, ...data.games];
+                }
+                if (data.studios && data.studios.length > 0) {
+                    rawDataStudios = [...rawDataStudios, ...data.studios];
+                }
+
+                // Re-ekstrak events & perbarui filter lokal
+                extractEventsFromStudios();
+                applyLocalFilterGames();
+                applyLocalFilterStudios();
+                applyLocalFilterEvents();
+
+                // Jika masih ada sisa data lagi, panggil lagi batch berikutnya
+                if (data.hasMore) {
+                    fetchRemainingDataInBackground(offset + limit, limit);
+                } else {
+                    isBackgroundLoading = false;
+                    console.log("Semua data berhasil dimuat penuh di background!");
+                }
+            } catch (err) {
+                console.warn("Gagal memuat batch background:", err);
+                isBackgroundLoading = false;
             }
         }
 
@@ -460,13 +509,14 @@
             let eventMap = {};
             
             rawDataStudios.forEach(studio => {
-                const studioName = studio['Game Studio'];
+                // Konversi ke String secara aman
+                const studioName = studio['Game Studio'] ? String(studio['Game Studio']).trim() : '';
                 if (!studioName || studioName === '-') return;
 
                 const ev1 = String(studio['Events'] || '').split(/[\n,]+/);
                 const ev2 = String(studio['Extras Event'] || '').split(/[\n,]+/);
                 
-                const allEvents = [...ev1, ...ev2].map(e => e.trim()).filter(e => e && e !== '-');
+                const allEvents = [...ev1, ...ev2].map(e => String(e).trim()).filter(e => e && e !== '-');
                 
                 allEvents.forEach(ev => {
                     if (!eventMap[ev]) eventMap[ev] = { name: ev, studios: [] };
@@ -534,7 +584,8 @@
                 tr.className = "hover:bg-amber-50/50 transition-colors duration-200 group border-b border-slate-100";
                 
                 const studiosHtml = row['Participating Studios'].map(s => {
-                    const safeParam = s.replace(/'/g, "\\'");
+                    // Pastikan s dikonversi ke String sebelum di-replace
+                    const safeParam = String(s).replace(/'/g, "\\'");
                     return `<button onclick="jumpToStudio('${safeParam}')" class="px-2.5 py-1 bg-white border border-slate-200 rounded text-xs font-bold text-slate-600 hover:text-amber-600 hover:border-amber-300 transition-colors shadow-sm mb-1 mr-1.5">${escapeHtml(s)}</button>`;
                 }).join('');
 
@@ -735,74 +786,61 @@
             chatHistoryContainer.scrollTop = chatHistoryContainer.scrollHeight;
         }
 
-        async function fetchGeminiAPI(prompt, retryCount = 0) {
+        async function fetchGeminiAPI(prompt) {
+            // 1. Ringkas data Games
             let validGamesCount = 0;
-            let compressedGames = "DATABASE GAMES:\nNo|Title|Platform|Studio\n";
+            let compressedGames = "GAMES DATA:\n";
             rawDataGames.forEach(g => {
                 const title = String(g['Game Title'] || '').trim();
                 if(title && title !== '-') {
                     validGamesCount++;
-                    const no = String(g['No'] || '-');
-                    compressedGames += `${no}|${title}|${g['Platform'] || '-'}|${g['Game Studio'] || '-'}\n`;
+                    compressedGames += `- ${title} | ${g['Platform'] || '-'} | Studio: ${g['Game Studio'] || '-'}\n`;
                 }
             });
 
+            // 2. Ringkas data Studios
             let validStudiosCount = 0;
-            let compressedStudios = "DATABASE STUDIOS:\nNo|Name|Category|City|Province|Platform|Events|More Events\n"; // Included Province
+            let compressedStudios = "STUDIOS DATA:\n";
             rawDataStudios.forEach(s => {
                 const name = String(s['Game Studio'] || '').trim();
                 if(name && name !== '-') {
                     validStudiosCount++;
-                    const no = String(s['No'] || '-');
-                    const events = String(s['Events'] || '-').replace(/\n/g, ', ');
-                    const moreEvents = String(s['Extras Event'] || '-').replace(/\n/g, ', ');
-                    compressedStudios += `${no}|${name}|${s['Category'] || '-'}|${s['City'] || '-'}|${s['Province'] || '-'}|${s['Platform'] || '-'}|${events}|${moreEvents}\n`;
+                    compressedStudios += `- ${name} | Cat: ${s['Category'] || '-'} | City: ${s['City'] || '-'}\n`;
                 }
             });
 
+            // 3. Ringkas data Events
             let validEventsCount = rawDataEvents.length;
-            let compressedEvents = "DATABASE EVENTS:\nNo|Event Name|Studio Count|Studios List\n";
+            let compressedEvents = "EVENTS DATA:\n";
             rawDataEvents.forEach(e => {
                 const eventName = String(e['Event Name'] || '').trim();
                 if(eventName && eventName !== '-') {
-                    const no = String(e['No'] || '-');
-                    const count = e['Studio Count'];
-                    const studios = e['Participating Studios'].join(', ');
-                    compressedEvents += `${no}|${eventName}|${count}|${studios}\n`;
+                    compressedEvents += `- ${eventName} (${e['Studio Count']} studios)\n`;
                 }
             });
 
             const systemInstructionText = `
-            You are an expert AI assistant for the 'Indonesian Game Industry Database'.
-            Your sole purpose is to answer user questions based EXCLUSIVELY on the provided data below.
-            
-            --- DATABASE METADATA ---
-            Total Game Products: ${validGamesCount} entries
-            Total Game Studios: ${validStudiosCount} entries
-            Total Events: ${validEventsCount} entries
-            -------------------------
-            
-            CRITICAL RULES FOR RESPONDING:
-            1. CRUCIAL: Keep your answers CONCISE, COMPACT, and DIRECT.
-            2. DO NOT provide excessively long lists. If there are many results, list a maximum of 3 to 5 of the most relevant examples, then add "and [X] more".
-            3. Get straight to the point. Avoid fluffy opening or closing statements.
-            4. The data is formatted with pipe '|' separators and numbered with IDs.
-            5. If the user asks for total counts, ALWAYS refer to the Database Metadata above.
-            6. Format your answers with bullet points and bold text where appropriate to make them readable.
-            7. If the answer cannot be found in the data, state clearly that you don't have that information.
-            
+            You are an AI assistant for the Indonesian Game Database.
+            Answer user queries concisely based ONLY on the data below.
+
+            METADATA: Games: ${validGamesCount}, Studios: ${validStudiosCount}, Events: ${validEventsCount}
+
+            RULES:
+            1. Be concise and direct.
+            2. Maximum 3-5 examples per response.
+            3. Use Markdown formatting.
+
             --- DATA START ---
             ${compressedGames}
-            
             ${compressedStudios}
-
             ${compressedEvents}
             --- DATA END ---
             `;
 
-            const apiKey = "AQ.Ab8RN6KDcnAEBEIBcE8hKdOp5fYgi1f0grOA1j4k1fH2mVgTDQ"; 
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            const apiKey = "AQ.Ab8RN6JbOhTZXf_tupHJR6FhibNZuKYLnslURV6QPrgN84CB4Q"; // Masukkan API Key kamu di sini
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
             
+            // Tambahkan input pesan user ke riwayat
             chatHistoryData.push({ role: "user", parts: [{ text: prompt }] });
 
             const payload = {
@@ -811,45 +849,56 @@
                     parts: [{ text: systemInstructionText }]
                 },
                 generationConfig: {
-                    temperature: 0.3,
-                    maxOutputTokens: 2048
+                    temperature: 0.2,
+                    maxOutputTokens: 4096
                 }
             };
 
             const MAX_RETRIES = 3;
-            const delay = Math.pow(2, retryCount) * 1000;
 
-            try {
-                const response = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
+            // Gunakan loop sederhana agar tidak terjadi siklus error berulang (spamming)
+            for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
 
-                if (response.status === 429 && retryCount < MAX_RETRIES) {
-                    await new Promise(res => setTimeout(res, delay));
-                    return fetchGeminiAPI(prompt, retryCount + 1);
+                    // Jika terkena limit (429) atau server Google sibuk (503), tunggu sebentar lalu coba lagi
+                    if (response.status === 429 || response.status === 503) {
+                        if (attempt < MAX_RETRIES - 1) {
+                            const delay = (attempt + 1) * 2000; // Jeda 2d, 4d
+                            await new Promise(res => setTimeout(res, delay));
+                            continue; // Coba loop berikutnya
+                        }
+                    }
+
+                    if (!response.ok) {
+                        const errorDetail = await response.text();
+                        throw new Error(`[HTTP ${response.status}] ${errorDetail}`);
+                    }
+
+                    const result = await response.json();
+                    const aiText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    
+                    if (aiText) {
+                        // Sukses! Simpan respon AI ke riwayat dan kembalikan teksnya
+                        chatHistoryData.push({ role: "model", parts: [{ text: aiText }] });
+                        return aiText;
+                    } else {
+                        throw new Error("Respon kosong dari AI.");
+                    }
+
+                } catch (error) {
+                    console.error(`Attempt ${attempt + 1} failed:`, error);
+                    
+                    // Jika ini percobaan terakhir dan masih gagal
+                    if (attempt === MAX_RETRIES - 1) {
+                        chatHistoryData.pop(); // Hapus pesan user terakhir agar percakapan bersih
+                        return "Maaf, server AI sedang tidak merespon saat ini. Silakan coba kirim pesan lagi nanti ya!";
+                    }
                 }
-
-                if (!response.ok) {
-                    const errorDetail = await response.text();
-                    throw new Error(`[HTTP ${response.status}] ${errorDetail}`);
-                }
-
-                const result = await response.json();
-                const aiText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-                
-                if(aiText) {
-                    chatHistoryData.push({ role: "model", parts: [{ text: aiText }] });
-                    return aiText;
-                } else {
-                    throw new Error("Empty response or blocked by safety filter.");
-                }
-
-            } catch (error) {
-                console.error("Gemini API Error:", error);
-                chatHistoryData.pop();
-                return "Sorry, I encountered an error connecting to the server. Detail: " + error.message;
             }
         }
 
